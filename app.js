@@ -33,15 +33,6 @@ paintSound();
 const retry = i => { if (i.dataset.again) return; i.dataset.again = 1; setTimeout(() => { i.src = i.src; }, 700); };
 document.addEventListener('error', e => { if (e.target.matches?.('img')) retry(e.target); }, true); $$('img').forEach(i => { if (i.complete && !i.naturalWidth) retry(i); });
 let hush; function say(text) { const el = $('#say'); el.textContent = text; el.classList.add('on'); clearTimeout(hush); hush = setTimeout(() => el.classList.remove('on'), 1600); }
-/** Little blocks fly off, like breaking a block. */
-function bits(x, y, colors, n = 9, power = 1) {
-  if (still.matches) return;
-  for (let i = 0; i < n; i++) {
-    const b = document.createElement('i'), dx = (Math.random() - .5) * 130 * power, up = -30 - Math.random() * 55 * power; b.className = 'bit'; b.style.background = colors[i % colors.length]; document.body.append(b);
-    const at = (px, py, s) => ({ transform: `translate(${x + px}px, ${y + py}px) scale(${s})` });
-    b.animate([{ ...at(0, 0, 1), easing: 'cubic-bezier(.2,.7,.5,1)' }, { ...at(dx * .6, up, 1), easing: 'cubic-bezier(.5,0,.9,.6)' }, at(dx, 90 * power, .4)], { duration: 480 + Math.random() * 260 }).finished.finally(() => b.remove());
-  }
-}
 const middle = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
@@ -77,8 +68,6 @@ function scene(canvas, stop) {
       }
     }
   }
-  const drift = Array.from({ length: 14 }, (_, i) => ({ a: noise(i + 3) * 6.28, r: 40 + noise(i + 60) * 90, s: 3 + (noise(i + 8) * 4 | 0), v: .15 + noise(i + 30) * .3, k: i % 3 }));
-  const BLOCK = [['#5cb548', '#6b4634'], ['#9c99b5', '#646180'], ['#c79bff', '#7c3aed']];
   const dot = (x, y, s, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), s, s); };
   const strip = (im, x, y) => { x = Math.round(x) % im.width; for (x = x > 0 ? x - im.width : x; x < W; x += im.width) g.drawImage(im, x, Math.round(y)); };
   function draw(now) {
@@ -96,7 +85,6 @@ function scene(canvas, stop) {
     strip(art.far, mx * 3 + 40, G - 78 + deep * .16); g.fillStyle = '#3c62d822'; g.fillRect(0, G - 42, W, 14); g.fillStyle = '#3c62d833'; g.fillRect(0, G - 35, W, 5);
     strip(art.mid, mx * 5, G - 86 + deep * .08);
     rift(t);
-    for (const b of drift) { const r = b.r * (1 - (t * b.v * .35 + b.a) % 1), a = b.a * 4 + t * b.v, z = Math.max(1, Math.round(b.s * r / b.r)), x = cx + Math.cos(a) * r * 1.6 | 0, y = top + len * .5 + Math.sin(a) * r * .7 | 0; dot(x, y, z, BLOCK[b.k][1]); g.fillStyle = BLOCK[b.k][0]; g.fillRect(x, y, z, Math.max(1, z / 3 | 0)); }
     // Everything close: the trees, then the light of the fire, then what the light falls on.
     const put = n => ([k, x]) => { if (k.startsWith('tree') === n) g.drawImage(art[k], Math.round(x) + near, G - art[k].height + 1); };
     place.forEach(put(true));
@@ -105,9 +93,6 @@ function scene(canvas, stop) {
     strip(art.ground, near, G); g.drawImage(art.rocks, fx, G); place.forEach(put(false));
     const log = place.find(p => p[0] === 'log')[1]; g.drawImage(art.fox, t % 3.4 < 1.7 ? 0 : 24, 0, 24, 10, Math.round(log) + near + 12, G - 25, 24, 10);
     g.drawImage(art.fire, (t * 9 | 0) % 8 * 20, 0, 20, 24, fx + 14, G - 23, 20, 24);
-    for (let i = 0; i < 12; i++) { const p = (t * (.25 + noise(i) * .25) + noise(i + 9)) % 1; if (p < .85) dot(fx + 24 + Math.sin(t * 2 + i * 2) * 5 * p + (noise(i + 4) - .5) * 12, G - 14 - p * 52, 1, p < .4 ? '#ffd257' : p < .65 ? '#ff8f3c' : '#b8434a'); }
-    for (let i = 0; i < 9; i++) { const on = Math.sin(t * (1 + noise(i)) + i * 4); if (on > 0) dot(noise(i + 21) * W + Math.sin(t * .5 + i) * 9, G - 6 - noise(i + 33) * 40 + Math.cos(t * .7 + i * 2) * 5, on > .7 ? 2 : 1, on > .5 ? '#d9f77a' : '#7fae5a'); }
-    for (let i = 0; i < 5; i++) { const p = (t * .07 + noise(i + 70)) % 1; dot((i % 2 ? W - 34 : 10) + noise(i + 71) * 46 + Math.sin(p * 18 + i) * 6 + near, G - 80 + p * 80, 2, '#2c6f62'); }
   }
   const go = () => {
     if (stop.aborted) return; size(); paint(1); addEventListener('resize', () => { size(); paint(1); }, { signal: stop }); $('.logo').addEventListener('load', size, { signal: stop });
@@ -134,7 +119,7 @@ function hotbar(stop) {
   const go = tabs(bar, (b, i) => {
     const d = b.dataset; kit.style.setProperty('--c', d.color); $('.pick').style.setProperty('--at', i); img.src = $('img', b).src;
     $('h3', panel).textContent = d.name; $('.role').textContent = d.role; $('#passive').textContent = d.passive; $('#ultimate').textContent = d.ultimate; panel.setAttribute('aria-labelledby', b.id);
-    again(panel, 'swap'); play('slot', { x: middle(b)[0], volume: .7 }); play(d.class, { x: middle(b)[0] }); setTimeout(() => bits(...middle($('.stage')), [d.color, '#fff', d.color], 8, .9), 130); spin(d.class);
+    again(panel, 'swap'); play('slot', { x: middle(b)[0], volume: .7 }); play(d.class, { x: middle(b)[0] }); spin(d.class);
   });
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); if (!turn) spin($('[aria-selected=true]', bar).dataset.class); } }).observe(bar);
   addEventListener('keydown', e => { if (e.key >= '1' && e.key <= '9' && !e.ctrlKey && !e.metaKey && !e.altKey) { const r = kit.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) go(e.key - 1); } }, { signal: stop });
@@ -147,8 +132,8 @@ function strength() {
     $('#now').innerHTML = v === 5 ? `+${hearts} hearts of damage<span>Ultimate unlocked!</span>` : v > 0 ? `+${hearts} heart${hearts > 1 ? 's' : ''} of damage<span>Passive unlocked</span>` : v === 0 ? 'Everyone starts here<span>Passive unlocked</span>' : 'Weaker<span>Passive locked until you are back at 0</span>';
     $('#kill').disabled = v === 5; $('#die').disabled = v === -3;
   };
-  $('#kill').onclick = e => { if (v >= 5) return; v++; show(); const at = middle($('.at', pips)); play('gain', { speed: 1 + (v + 3) * .06, x: at[0] }); bits(...at, ['#c084fc', '#fff', '#8b3df0'], v === 5 ? 26 : 7, v === 5 ? 2 : .8); if (v === 5) { play('levelup'); again(box, 'boom'); } };
-  $('#die').onclick = () => { if (v <= -3) return; const at = middle($('.at', pips)); v--; show(); play('lose', { speed: 1 + v * .04, x: at[0] }); again(box, 'shake'); bits(...at, ['#ffcf4a', '#d6455d', '#e38a2e'], 7, .9); };
+  $('#kill').onclick = e => { if (v >= 5) return; v++; show(); const at = middle($('.at', pips)); play('gain', { speed: 1 + (v + 3) * .06, x: at[0] }); if (v === 5) { play('levelup'); again(box, 'boom'); } };
+  $('#die').onclick = () => { if (v <= -3) return; const at = middle($('.at', pips)); v--; show(); play('lose', { speed: 1 + v * .04, x: at[0] }); again(box, 'shake'); };
   show();
 }
 const COPY = async text => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
@@ -160,7 +145,7 @@ function start() {
   $$('main h1').forEach(h => { const text = h.textContent; let k = 0; h.ariaLabel = text; h.replaceChildren(...text.split(/(\s+)/).map(w => { if (!w.trim()) return w; const s = document.createElement('span'); s.ariaHidden = 'true'; s.className = 'word'; s.append(...[...w].map(c => { const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--k', k++); return i; })); return s; })); });
   hotbar(stop); strength();
   if ($('.tabs')) tabs($('.tabs'), b => { $$('[role=tabpanel]').forEach(p => { p.hidden = p.id !== b.getAttribute('aria-controls'); if (!p.hidden) again(p, 'pop'); }); play('slot', { x: middle(b)[0] }); });
-  $$('[data-copy]').forEach(b => { b.onclick = async () => { const ok = await COPY(b.dataset.copy); say(ok ? 'Copied!' : b.dataset.copy); play(ok ? 'copy' : 'slot', { x: middle(b)[0] }); if (ok) bits(...middle($('img', b)), ['#a3e635', '#fde047'], 6, .6); }; });
+  $$('[data-copy]').forEach(b => { b.onclick = async () => { const ok = await COPY(b.dataset.copy); say(ok ? 'Copied!' : b.dataset.copy); play(ok ? 'copy' : 'slot', { x: middle(b)[0] }); }; });
   $$('[data-locked]').forEach(b => { b.onclick = () => { again(b, 'no'); play('locked', { x: middle(b)[0] }); say('Still locked'); }; });
   $$('.rule').forEach(d => { $$('li', d).forEach((l, k) => l.style.setProperty('--k', k)); $('summary', d).onclick = () => play('page', { x: middle(d)[0] }); });
   $$('[data-spin]').forEach(img => { const quiet = img.src, card = img.closest('a'); card.onpointerenter = e => { if (e.pointerType === 'mouse' && !still.matches) img.src = img.dataset.spin; }; card.onpointerleave = () => { img.src = quiet; }; });
@@ -171,7 +156,7 @@ function start() {
 }
 
 /* ---------- one click sound for everything else, and a quiet tick on hover ---------- */
-document.addEventListener('click', e => { const b = e.target.closest?.('a, button'); if (b && !b.matches('[role=tab], [data-copy], [data-locked], #kill, #die, #sound, #menu')) { play('click', { x: e.clientX || undefined }); if (b.matches('.btn') && e.clientX) bits(e.clientX, e.clientY, ['#d8b4fe', '#8b3df0', '#fff'], 6, .6); } });
+document.addEventListener('click', e => { const b = e.target.closest?.('a, button'); if (b && !b.matches('[role=tab], [data-copy], [data-locked], #kill, #die, #sound, #menu')) { play('click', { x: e.clientX || undefined }); } });
 document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('a, button, summary'); if (b && !b.contains(e.relatedTarget)) play('tick', { x: e.clientX }); });
 
 /* ---------- menu on phones ---------- */
@@ -185,8 +170,6 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('.top')) t
 const state = (...on) => { root.classList.remove('shut', 'open', 'gone', 'bump', 'first'); root.classList.add(...on); };
 let trip = 0;
 async function openWall(sound = true) { state('open'); if (sound) play('open', { volume: .75 });
-  for (let i = 1; i < 6; i++) bits(innerWidth * (.47 + Math.random() * .06), innerHeight * i / 6, ['#3a3950', '#c084fc', '#1c1b2b', '#48465f'], 5, 1.7);
-  const logo = $('.logo'); if (logo && !still.matches) setTimeout(() => { const [x, y] = middle(logo); bits(x - logo.width * .3, y + logo.height * .35, ['#c084fc', '#fff', '#8b3df0'], 8, 1.4); bits(x + logo.width * .3, y + logo.height * .35, ['#c084fc', '#fff', '#8b3df0'], 8, 1.4); }, 560);
   const mine = trip; await wait(still.matches ? 0 : 520); if (mine === trip) state('open', 'gone'); }
 const same = u => u.pathname === location.pathname;
 const jump = hash => { let el = null; try { if (hash) el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { /* a broken link: stay at the top */ } if (el?.matches('details')) el.open = true; if (el) el.scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: 0, behavior: 'instant' }); };

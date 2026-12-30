@@ -101,7 +101,6 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: .75rem .4rem
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 2rem; gap: 6px; } .steps li { padding: .9rem .7rem; text-align: center; font-weight: 500; font-size: .95rem; display: grid; place-items: center; } .steps li:nth-child(1) { background: #47443a; } .steps li:nth-child(2) { background: #5c4630; } .steps li:nth-child(3) { background: #6d3a34; } .steps li:nth-child(4) { background: #7d2a40; }
 .post { display: flex; gap: 1.2rem; margin-bottom: 1.5rem; } .post h2 { font-size: 1.5rem; } .post time { color: var(--soft); font-size: .92rem; } .post p { margin-top: .5rem; } .post + .center { margin-top: 2.4rem; }
 #say { position: fixed; left: 50%; bottom: 28px; z-index: 40; translate: -50% 0; background: #100f1b; padding: .7rem 1.2rem; font-weight: 500; box-shadow: 0 -4px var(--rift-lo), 0 4px var(--rift-lo), -4px 0 var(--rift-lo), 4px 0 var(--rift-lo); opacity: 0; transform: translateY(20px); transition: .2s var(--out); pointer-events: none; white-space: nowrap; } #say.on { opacity: 1; transform: none; }
-.bit { position: fixed; z-index: 45; pointer-events: none; width: 8px; height: 8px; left: 0; top: 0; }
 
 /* blocks being placed as you reach them */
 .js .place { opacity: 0; } .js .place.on { opacity: 1; animation: place .45s var(--drop) both; animation-delay: calc(var(--k, 0) * 70ms); } @keyframes place { from { opacity: 0; transform: translateY(-26px) scale(1.04); } 55% { opacity: 1; } }
