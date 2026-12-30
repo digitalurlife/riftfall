@@ -9,7 +9,7 @@ const SOUNDS = ['click', 'tick', 'shut', 'open', 'slot', 'page', 'chest', 'locke
 /** Fetches the sounds one by one, so the first use has no delay. */
 async function prepare() {
   if (!soundOn || !window.OfflineAudioContext) return;
-  for (const n of SOUNDS) if (!ready[n]) try { ready[n] = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(`/assets/sounds/${n}.mp3`)).arrayBuffer()); } catch { /* this one stays silent */ }
+  for (const n of SOUNDS) if (!ready[n]) try { ready[n] = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(`/assets/sounds/${n}.mp3`, { cache: 'no-cache' /* ask the server, so a changed sound is heard at once */ })).arrayBuffer()); } catch { /* this one stays silent */ }
 }
 function play(name, { x = innerWidth / 2, speed = 1, volume = 1 } = {}) {
   // Browsers only allow sound after a click or key press.
