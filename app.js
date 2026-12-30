@@ -5,19 +5,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- sound ---------- */
 let soundOn = true, audio, out, last = {};
 try { soundOn = localStorage.getItem('rift_sound') !== 'off'; } catch { /* private mode: sound just isn't remembered */ }
-const SOUNDS = ['click', 'tick', 'shut', 'open', 'slot', 'page', 'chest', 'locked', 'copy', 'gain', 'lose', 'levelup', 'sword', 'axe', 'trident', 'shield', 'bow', 'crossbow', 'armor', 'mace', 'spear'], ready = {};
+const SOUNDS = ['open', 'tick', 'click', 'shut', 'slot', 'page', 'chest', 'locked', 'copy', 'gain', 'lose', 'levelup', 'sword', 'axe', 'trident', 'shield', 'bow', 'crossbow', 'armor', 'mace', 'spear'], ready = {};
 /** Fetches the sounds one by one, so the first use has no delay. */
 async function prepare() {
   if (!soundOn || !window.OfflineAudioContext) return;
   for (const n of SOUNDS) if (!ready[n]) try { ready[n] = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await fetch(`/assets/sounds/${n}.mp3`, { cache: 'no-cache' /* ask the server, so a changed sound is heard at once */ })).arrayBuffer()); } catch { /* this one stays silent */ }
 }
+function wake() { if (!audio) { audio = new AudioContext(); out = audio.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6; out.connect(audio.destination); } }
 function play(name, { x = innerWidth / 2, speed = 1, volume = 1 } = {}) {
-  // Browsers only allow sound after a click or key press.
-  if (!soundOn || !ready[name] || !window.AudioContext || !(navigator.userActivation?.hasBeenActive ?? true) || performance.now() - (last[name] ?? -99) < 45) return;
+  if (!soundOn || !ready[name] || !window.AudioContext || performance.now() - (last[name] ?? -99) < 45) return;
   last[name] = performance.now();
   try {
-    if (!audio) { audio = new AudioContext(); out = audio.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6; out.connect(audio.destination); }
-    if (audio.state === 'suspended') audio.resume();
+    wake();
+    if (audio.state === 'suspended') { if (!(navigator.userActivation?.hasBeenActive ?? true)) return; audio.resume(); }
     const src = audio.createBufferSource(), gain = audio.createGain(), pan = audio.createStereoPanner();
     src.buffer = ready[name]; src.playbackRate.value = speed * (.96 + Math.random() * .08); gain.gain.value = volume; pan.pan.value = Math.max(-.4, Math.min(.4, (x / innerWidth - .5) * .8));
     src.connect(gain).connect(pan).connect(out); src.start();
@@ -198,9 +198,11 @@ new MutationObserver(() => { here = location.pathname; }).observe($('title'), { 
 /* ---------- first look ---------- */
 let known = false; try { known = !!sessionStorage.getItem('rift_seen'); sessionStorage.setItem('rift_seen', '1'); } catch { /* show the opening again */ }
 root.classList.add('ready', 'first'); root.style.setProperty('--wait', known ? '.15s' : '.8s');
-start();
+start(); try { if (soundOn) wake(); } catch { /* no sound in this browser */ }
 const logo = $('.logo');
 await Promise.all([wait(still.matches ? 0 : known ? 180 : 900), Promise.race([Promise.all([document.fonts.ready, painted, logo?.decode().catch(() => {})]), wait(2500)])]);
+prepare();
+// Browsers keep a page silent until the first click or key press, so that click opens the wall.
+if (soundOn && audio?.state === 'suspended') { const gate = $('#gate'); gate.showModal(); await new Promise(r => { gate.onclose = r; }); }
 if (location.hash) jump(location.hash);
 openWall();
-prepare();

@@ -51,6 +51,9 @@ code, kbd { font: 500 .92em ui-monospace, Consolas, monospace; } kbd { backgroun
 .open #rift .l { transform: translateX(-56%); } .open #rift .r { transform: translateX(56%); } .gone #rift { visibility: hidden; }
 .shut.bump #rift .wall { animation: bump .16s steps(4); } @keyframes bump { 30% { translate: 0 5px; } 60% { translate: 0 -3px; } }
 
+#gate { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; background: none; } #gate::backdrop { background: none; }
+#gate form { height: 100%; } #gate button { width: 100%; height: 100%; border: 0; background: none; cursor: pointer; outline: 0; } #gate .btn { animation: float 3s ease-in-out infinite; } #gate button:hover .btn { filter: brightness(1.14); }
+
 /* ---------- home: fall through the sky, dirt, stone and deepslate ---------- */
 .hero { position: relative; min-height: min(calc(100svh - 72px), 900px); display: grid; align-items: center; overflow: hidden; background: #16237a; }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -100,12 +103,14 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: .75rem .4rem
 .rule { padding: 0; margin-bottom: 1rem; } .rule summary { display: flex; align-items: center; gap: .9rem; padding: 1.05rem 1.3rem; cursor: pointer; list-style: none; font-size: 1.15rem; } .rule summary::-webkit-details-marker { display: none; } .rule summary::after { content: ''; margin-left: auto; width: 14px; height: 14px; background: linear-gradient(var(--soft) 0 0) center / 14px 4px no-repeat, linear-gradient(var(--soft) 0 0) center / 4px 14px no-repeat; transition: transform .2s steps(4); } .rule[open] summary::after { background-size: 14px 4px, 0 0; } .rule summary:hover .pix { animation: hop .4s; } .rule ul { padding: 0 1.4rem 1.4rem 1.5rem; display: grid; gap: .6rem; } .rule li { position: relative; padding-left: 1.4rem; } .rule li::before { content: ''; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; background: var(--rift); } .rule[open] li { animation: in .3s var(--out) both; animation-delay: calc(var(--k, 0) * 40ms); }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 2rem; gap: 6px; } .steps li { padding: .9rem .7rem; text-align: center; font-weight: 500; font-size: .95rem; display: grid; place-items: center; } .steps li:nth-child(1) { background: #47443a; } .steps li:nth-child(2) { background: #5c4630; } .steps li:nth-child(3) { background: #6d3a34; } .steps li:nth-child(4) { background: #7d2a40; }
 .post { display: flex; gap: 1.2rem; margin-bottom: 1.5rem; } .post h2 { font-size: 1.5rem; } .post time { color: var(--soft); font-size: .92rem; } .post p { margin-top: .5rem; } .post + .center { margin-top: 2.4rem; }
+/* donate */
+.give { text-align: center; margin-bottom: 1.6rem; } .give p { margin: .5rem 0 1rem; } .qr { margin-top: 1.6rem; } @media (hover: none) { .qr { display: none; } }
 #say { position: fixed; left: 50%; bottom: 28px; z-index: 40; translate: -50% 0; background: #100f1b; padding: .7rem 1.2rem; font-weight: 500; box-shadow: 0 -4px var(--rift-lo), 0 4px var(--rift-lo), -4px 0 var(--rift-lo), 4px 0 var(--rift-lo); opacity: 0; transform: translateY(20px); transition: .2s var(--out); pointer-events: none; white-space: nowrap; } #say.on { opacity: 1; transform: none; }
 
 /* blocks being placed as you reach them */
 .js .place { opacity: 0; } .js .place.on { opacity: 1; animation: place .45s var(--drop) both; animation-delay: calc(var(--k, 0) * 70ms); } @keyframes place { from { opacity: 0; transform: translateY(-26px) scale(1.04); } 55% { opacity: 1; } }
 
-@media (max-width: 1080px) {
+@media (max-width: 1140px) {
   #menu { display: grid; } #nav { position: absolute; top: calc(100% + 4px); left: 0; right: 0; display: grid; gap: 0; background: #171626; box-shadow: 0 4px var(--line); padding: 0 1rem; clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .25s steps(8), visibility 0s .25s; } #nav.on { clip-path: inset(0 0 -10px 0); visibility: visible; transition: clip-path .25s steps(8); } #nav a { padding: .95rem .5rem; font-size: 1.1rem; border-top: 3px solid var(--slab-lo); } #nav a::after { display: none; }
 }
 @media (max-width: 760px) {
