@@ -5,7 +5,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- sound ---------- */
 let soundOn = true, audio, out, last = {};
 try { soundOn = localStorage.getItem('rift_sound') !== 'off'; } catch { /* private mode: sound just isn't remembered */ }
-const SOUNDS = ['open', 'tick', 'click', 'shut', 'slot', 'page', 'chest', 'locked', 'copy', 'gain', 'lose', 'levelup', 'sword', 'axe', 'trident', 'shield', 'bow', 'crossbow', 'armor', 'mace', 'spear'], ready = {};
+const SOUNDS = ['open', 'tick', 'click', 'shut', 'slot', 'page', 'chest', 'locked', 'copy', 'gain', 'lose', 'levelup', 'sword', 'axe', 'trident', 'shield', 'bow', 'crossbow', 'armor'], ready = {};
 /** Fetches the sounds one by one, so the first use has no delay. */
 async function prepare() {
   if (!soundOn || !window.OfflineAudioContext) return;
@@ -122,7 +122,7 @@ function hotbar(stop) {
     again(panel, 'swap'); play('slot', { x: middle(b)[0], volume: .7 }); play(d.class, { x: middle(b)[0] }); spin(d.class);
   });
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); if (!turn) spin($('[aria-selected=true]', bar).dataset.class); } }).observe(bar);
-  addEventListener('keydown', e => { if (e.key >= '1' && e.key <= '9' && !e.ctrlKey && !e.metaKey && !e.altKey) { const r = kit.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) go(e.key - 1); } }, { signal: stop });
+  addEventListener('keydown', e => { if (e.key >= '1' && e.key <= $$('button', bar).length && !e.ctrlKey && !e.metaKey && !e.altKey) { const r = kit.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) go(e.key - 1); } }, { signal: stop });
 }
 function strength() {
   const pips = $('#pips'); if (!pips) return; let v = 0; const box = $('.meter');
