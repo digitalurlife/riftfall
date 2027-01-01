@@ -128,13 +128,27 @@ function strength() {
   const pips = $('#pips'); if (!pips) return; let v = 0; const box = $('.meter');
   const show = () => {
     $$('i', pips).forEach(p => { const n = +p.dataset.v; p.className = `${n >= 0 && n <= v && v >= 0 ? 'on' : ''} ${n < 0 && n >= v ? 'low' : ''} ${n === v ? 'at' : ''} ${n === 5 && v === 5 ? 'max' : ''}`; });
-    pips.ariaLabel = `Strength ${v}`; const hearts = v / 2;
-    $('#now').innerHTML = v === 5 ? `+${hearts} hearts of damage<span>Ultimate unlocked!</span>` : v > 0 ? `+${hearts} heart${hearts > 1 ? 's' : ''} of damage<span>Passive unlocked</span>` : v === 0 ? 'Everyone starts here<span>Passive unlocked</span>' : 'Weaker<span>Passive locked until you are back at 0</span>';
+    pips.ariaLabel = `Strength ${v}`;
+    $('#now').innerHTML = `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} Strength<span>${v === 5 ? 'Ultimate unlocked!' : `${5 - v} more for your ultimate`}</span>`;
     $('#kill').disabled = v === 5; $('#die').disabled = v === -3;
   };
   $('#kill').onclick = e => { if (v >= 5) return; v++; show(); const at = middle($('.at', pips)); play('gain', { speed: 1 + (v + 3) * .06, x: at[0] }); if (v === 5) { play('levelup'); again(box, 'boom'); } };
   $('#die').onclick = () => { if (v <= -3) return; const at = middle($('.at', pips)); v--; show(); play('lose', { speed: 1 + v * .04, x: at[0] }); again(box, 'shake'); };
   show();
+}
+/** The real ranks and teams. The bot puts them on GitHub from the game server. Without an answer the page stays as it was built. */
+async function live(stop) {
+  const boxes = $$('[data-live]'); if (!boxes.length) return;
+  try {
+    const answer = await fetch('https://raw.githubusercontent.com/digitalurlife/riftfall/data/ranks.json', { signal: stop }); if (!answer.ok) return;
+    const lists = await answer.json();
+    boxes.forEach(box => {
+      const rows = lists[box.dataset.live]; if (!rows?.length) return;
+      const list = document.createElement('ol'); list.className = 'rows';
+      rows.forEach((r, k) => { const li = document.createElement('li'); for (const [tag, text] of [['b', r.rank ?? k + 1], ['span', r.name], ...(r.elo === undefined ? [] : [['em', r.elo.toLocaleString('en-US')]])]) li.append(Object.assign(document.createElement(tag), { textContent: text })); list.append(li); });
+      $('.empty, .rows', box).replaceWith(list);
+    });
+  } catch { /* offline: the page still works */ }
 }
 const COPY = async text => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
 let stopPage = new AbortController(), painted;
@@ -143,7 +157,7 @@ function start() {
   if ($('#scene')) painted = scene($('#scene'), stop);
   // The title drops in letter by letter. Screen readers get the whole words.
   $$('main h1').forEach(h => { const text = h.textContent; let k = 0; h.ariaLabel = text; h.replaceChildren(...text.split(/(\s+)/).map(w => { if (!w.trim()) return w; const s = document.createElement('span'); s.ariaHidden = 'true'; s.className = 'word'; s.append(...[...w].map(c => { const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--k', k++); return i; })); return s; })); });
-  hotbar(stop); strength();
+  hotbar(stop); strength(); live(stop);
   if ($('.tabs')) tabs($('.tabs'), b => { $$('[role=tabpanel]').forEach(p => { p.hidden = p.id !== b.getAttribute('aria-controls'); if (!p.hidden) again(p, 'pop'); }); play('slot', { x: middle(b)[0] }); });
   $$('[data-copy]').forEach(b => { b.onclick = async () => { const ok = await COPY(b.dataset.copy); say(ok ? 'Copied!' : b.dataset.copy); play(ok ? 'copy' : 'slot', { x: middle(b)[0] }); }; });
   $$('[data-locked]').forEach(b => { b.onclick = () => { again(b, 'no'); play('locked', { x: middle(b)[0] }); say('Still locked'); }; });
