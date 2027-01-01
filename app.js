@@ -150,6 +150,55 @@ async function live(stop) {
     });
   } catch { /* offline: the page still works */ }
 }
+/** The creators who picked a code, also from the bot. */
+async function creators(stop) {
+  const box = $('[data-creators]'); if (!box) return;
+  try {
+    const answer = await fetch('https://raw.githubusercontent.com/digitalurlife/riftfall/data/creators.json', { signal: stop }); if (!answer.ok) return;
+    const all = await answer.json(); if (!all.length) return;
+    const el = (tag, props, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+    const pic = (src, size, cls = 'pix') => el('img', { src, alt: '', width: size, height: size, className: cls });
+    box.replaceChildren(el('ul', { className: 'tiles two' }, ...all.map(c => el('li', { className: `panel creator${c.week ? ' week' : ''}` },
+      pic(c.uuid ? `https://mc-heads.net/avatar/${encodeURIComponent(c.uuid)}/64` : '/assets/rf-logo.jpg', 64),
+      el('div', {}, ...(c.week ? [el('small', {}, pic('/assets/emoji/crown.png', 20), 'Creator of the Week')] : []), el('b', { textContent: c.name }),
+        ...(c.players ? [el('span', { textContent: `${c.players} ${c.players === 1 ? 'player' : 'players'} used the code` })] : []),
+        ...(c.post?.url.startsWith('https://') ? [el('a', { href: c.post.url, target: '_blank', rel: 'noopener', textContent: `Last ${c.post.kind} on ${c.post.site}` })] : [])),
+      (() => { const b = el('button', { type: 'button', ariaLabel: `Copy /creator ${c.code}` }, el('code', { textContent: c.code }), pic('/assets/emoji/order.png', 22)); b.dataset.copy = `/creator ${c.code}`; return b; })()))));
+    copies(box);
+  } catch { /* offline: the page still works */ }
+}
+const copies = box => $$('[data-copy]', box).forEach(b => { b.onclick = async () => { const ok = await COPY(b.dataset.copy); say(ok ? 'Copied!' : b.dataset.copy); play(ok ? 'copy' : 'slot', { x: middle(b)[0] }); }; });
+/** The application forms. The bot gives each player their own link: #kind.token.webhook.key. It opens the form, and the answers go to Discord through that webhook. */
+function apply(stop) {
+  if (!$('#how')) return;
+  const [kind, token, hook, key] = location.hash.slice(1).split('.'), form = $$('form[data-apply]').find(f => f.dataset.apply === kind);
+  if (!form || !/^[0-9a-f]{32}$/.test(token) || !/^\d{17,20}$/.test(hook) || !/^[\w-]{50,100}$/.test(key)) return;
+  const url = `https://discord.com/api/webhooks/${hook}/${key}`, saved = `apply-${kind}`, problem = $('.problem', form), send = $('[type=submit]', form);
+  // Only our own Discord, so nobody can use a made-up link to this page to collect answers. 'old' if the link stopped working.
+  const check = async () => { const r = await fetch(url, { signal: stop }); return r.ok ? (await r.json()).guild_id === '1518614059677651056' : r.status === 401 || r.status === 404 ? false : Promise.reject(new Error(r.status)); };
+  const old = () => { form.hidden = true; $('#how').hidden = false; $('#how .problem').textContent = 'This link does not work any more. Get a new one in our Discord. Your answers are kept.'; };
+  const texts = $$('input[type=text], textarea', form);
+  $('#how').hidden = true; form.hidden = false;
+  // A reload does not lose the answers. They are gone when the tab closes.
+  try { for (const [n, v] of Object.entries(JSON.parse(sessionStorage.getItem(saved) ?? '{}'))) { const f = form.elements[n]; if (f) f.value = v; } } catch { /* start empty */ }
+  form.oninput = e => { e.target.setCustomValidity?.(''); try { sessionStorage.setItem(saved, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch { /* not kept */ } };
+  check().then(ok => { if (!ok) old(); }, () => { /* no internet right now: it is checked again when they send */ });
+  form.onsubmit = async e => {
+    e.preventDefault();
+    for (const t of texts) { const n = t.value.trim().length; t.setCustomValidity(n < t.dataset.min && (t.required || n) ? n ? 'Please write a bit more.' : 'Please fill this in.' : ''); }
+    if (!form.reportValidity()) return;
+    send.disabled = true; problem.textContent = '';
+    try {
+      if (!await check()) return old();
+      const answers = new FormData(form), body = new FormData();
+      body.append('files[0]', new Blob([JSON.stringify({ token, answers: $$('.ask', form).map((_, k) => answers.get(`q${k}`)) })], { type: 'application/json' }), 'application.json');
+      const r = await fetch(url, { method: 'POST', body }); if (!r.ok) throw new Error(r.status);
+      try { sessionStorage.removeItem(saved); } catch { /* nothing was kept */ }
+      history.replaceState(null, '', location.pathname); form.hidden = true;
+      $('#sent').hidden = false; $('#sent').scrollIntoView({ block: 'center' }); $('#sent').focus({ preventScroll: true }); play('levelup');
+    } catch { problem.textContent = 'That did not work. Your answers are still here, so please try again.'; play('lose'); } finally { send.disabled = false; }
+  };
+}
 const COPY = async text => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
 let stopPage = new AbortController(), painted;
 function start() {
@@ -157,9 +206,9 @@ function start() {
   if ($('#scene')) painted = scene($('#scene'), stop);
   // The title drops in letter by letter. Screen readers get the whole words.
   $$('main h1').forEach(h => { const text = h.textContent; let k = 0; h.ariaLabel = text; h.replaceChildren(...text.split(/(\s+)/).map(w => { if (!w.trim()) return w; const s = document.createElement('span'); s.ariaHidden = 'true'; s.className = 'word'; s.append(...[...w].map(c => { const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--k', k++); return i; })); return s; })); });
-  hotbar(stop); strength(); live(stop);
+  hotbar(stop); strength(); live(stop); creators(stop); apply(stop);
   if ($('.tabs')) tabs($('.tabs'), b => { $$('[role=tabpanel]').forEach(p => { p.hidden = p.id !== b.getAttribute('aria-controls'); if (!p.hidden) again(p, 'pop'); }); play('slot', { x: middle(b)[0] }); });
-  $$('[data-copy]').forEach(b => { b.onclick = async () => { const ok = await COPY(b.dataset.copy); say(ok ? 'Copied!' : b.dataset.copy); play(ok ? 'copy' : 'slot', { x: middle(b)[0] }); }; });
+  copies(document);
   $$('[data-locked]').forEach(b => { b.onclick = () => { again(b, 'no'); play('locked', { x: middle(b)[0] }); say('Still locked'); }; });
   $$('.rule').forEach(d => { $$('li', d).forEach((l, k) => l.style.setProperty('--k', k)); $('summary', d).onclick = () => play('page', { x: middle(d)[0] }); });
   $$('[data-spin]').forEach(img => { const quiet = img.src, card = img.closest('a'); card.onpointerenter = e => { if (e.pointerType === 'mouse' && !still.matches) img.src = img.dataset.spin; }; card.onpointerleave = () => { img.src = quiet; }; });
